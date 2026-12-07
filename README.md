@@ -343,10 +343,23 @@ List<String> predictions = SpellCheckUtil.getTextPredictions(
 
 This is suitable for instant search bars and auto-complete UX.
 
-For *correcting* a mistyped keyword rather than predicting completions, use
-`KeywordSearch` with fields marked `@OneEditAway` (see the config-rules
-example below, and the [kiara-demo](https://github.com/kapoorlabs/kiara-demo)
-project for a Spring Boot integration).
+For *correcting* mistyped keywords rather than predicting completions, use
+`KeywordSearch` against a store whose `@OneEditAway` fields hold the keywords
+you want matched. Keyword search treats each field's **value as a whole
+keyword** — keep keyword-style values to a single token per field — splits the
+query on spaces, and matches each keyword against the field values, falling
+back to one-edit correction through the spell-check trie:
+
+```java
+KeywordSearch keywordSearch = new KeywordSearch(10);
+// "Miam" is corrected to "Miami", then matched against the config store below
+KeywordSearchResult<Config> result =
+    keywordSearch.getMinimumMatch("US Miam American", configStore);
+```
+
+For free-text search inside longer strings, use the structured conditions from
+[section 7](#7-querying-data) instead — keyword search is built for the
+config-rule pattern in the next section, where this example is worked through.
 
 ---
 
