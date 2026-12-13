@@ -1,6 +1,7 @@
 package com.kapoorlabs.kiara.util;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -270,17 +271,19 @@ public class LogicalUtil {
 				nodesAdded.add(sdqlNode);
 				ArrayList<SdqlNode> prevQualifyingNodes = new ArrayList<>();
 				for (ArrayList<SdqlNode> currentColumnNodes : currentColumnNodesCollection) {
-					ArrayList<SdqlNode> currentQualifyingNodes = new ArrayList<>();
-					addAllContainedNodes(currentColumnNodes, sdqlNode, currentQualifyingNodes);
-					if (prevQualifyingNodes.isEmpty()) {
-						prevQualifyingNodes = currentQualifyingNodes;
-					} else {
-						prevQualifyingNodes = mergeIndexNodes(prevQualifyingNodes, currentQualifyingNodes);
-					}
+					addAllContainedNodes(currentColumnNodes, sdqlNode, prevQualifyingNodes);
 				}
 
 				if (!prevQualifyingNodes.isEmpty()) {
-					searchResultNodes.addAll(prevQualifyingNodes);
+					prevQualifyingNodes.sort(Comparator.comparingInt(SdqlNode::getLowerBound));
+					SdqlNode previousQualifyingNode = null;
+					for (SdqlNode qualifyingNode : prevQualifyingNodes) {
+						if (previousQualifyingNode == null
+								|| previousQualifyingNode.getLowerBound() != qualifyingNode.getLowerBound()) {
+							searchResultNodes.add(qualifyingNode);
+						}
+						previousQualifyingNode = qualifyingNode;
+					}
 				}
 			}
 			if (!searchResultNodes.isEmpty()) {
