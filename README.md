@@ -1,4 +1,27 @@
-# Kiara DB: Beginner-Friendly Guide + Detailed Feature Reference
+# Kiara DB
+
+Search in-memory Java data by any combination of fields, with typo correction and
+type-ahead. No composite indexes to design. Java 8+, Apache 2.0.
+
+[![Maven Central](https://img.shields.io/maven-central/v/com.kapoorlabs/kiara)](https://central.sonatype.com/artifact/com.kapoorlabs/kiara)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](./LICENSE)
+
+```xml
+<dependency>
+  <groupId>com.kapoorlabs</groupId>
+  <artifactId>kiara</artifactId>
+  <version>2.0.16</version>
+</dependency>
+```
+
+- Live demo (TypeScript port, runs in the browser): https://kapoor-labs.github.io/kiara-demo/
+- TypeScript / npm: https://github.com/kapoorlabs/kiara-ts
+- Spring Boot example: https://github.com/kapoorlabs/kiara-demo
+- Paper: [Efficient Storage and Retrieval of In-Memory Static Data](https://doi.org/10.22059/jac.2020.76227)
+
+[![Typo correction and combined filters in the live demo](./doc/images/demo.gif)](https://kapoor-labs.github.io/kiara-demo/)
+
+## Guide
 
 This README explains how to use Kiara DB from scratch, then walks through its advanced capabilities.
 
@@ -8,20 +31,20 @@ Kiara DB is designed for fast in-memory search across many combinations of field
 
 ## Table of Contents
 
-1. What Kiara DB Is
-2. When to Use It (and When Not To)
-3. Quick Start (10 Minutes)
-4. Core Concepts
-5. Data Modeling
-6. Loading Data
-7. Querying Data
-8. Type-Ahead / Text Prediction
-9. Runtime Hierarchical Config Rules
-10. Performance Characteristics
-11. Memory Optimization Techniques
-12. Scaling Approach
-13. Troubleshooting and Practical Notes
-14. Useful References
+1. [What Kiara DB Is](#1-what-kiara-db-is)
+2. [When to Use It (and When Not To)](#2-when-to-use-it-and-when-not-to)
+3. [Quick Start (10 Minutes)](#3-quick-start-10-minutes)
+4. [Core Concepts](#4-core-concepts)
+5. [Data Modeling](#5-data-modeling)
+6. [Loading Data](#6-loading-data)
+7. [Querying Data](#7-querying-data)
+8. [Type-Ahead / Text Prediction](#8-type-ahead--text-prediction)
+9. [Runtime Hierarchical Config Rules](#9-runtime-hierarchical-config-rules)
+10. [Performance Characteristics](#10-performance-characteristics)
+11. [Memory Optimization Techniques](#11-memory-optimization-techniques)
+12. [Scaling Approach](#12-scaling-approach)
+13. [Troubleshooting and Practical Notes](#13-troubleshooting-and-practical-notes)
+14. [Useful References](#14-useful-references)
 
 ---
 
@@ -37,7 +60,7 @@ Kiara DB is a Java in-memory, read-only NoSQL data store built around trie-based
 
 ### Core tradeoff
 - Kiara operates on static/read-mostly data.
-- If data changes, the common pattern is to reload the in-memory store.
+- If data changes, the common pattern is to rebuild and reload the in-memory store.
 
 ---
 
@@ -59,122 +82,104 @@ Kiara DB is a Java in-memory, read-only NoSQL data store built around trie-based
 
 ## 3) Quick Start (10 Minutes)
 
-## 3.1 Prerequisites
-- Java 8 or later (Maven shown below).
+### 3.1 Prerequisites
 
-### Building this repository
+- Java 8 or later. Dependency snippets for Maven and Gradle are below.
 
-Use the Maven Wrapper to run the pinned Maven version (3.9.16):
+See [CONTRIBUTING.md](./CONTRIBUTING.md) to build the project or cut a release.
 
-```sh
-bash mvnw -B -ntp verify
-```
+### 3.2 Add the dependency
 
-On Windows, run `.\mvnw.cmd -B -ntp verify`. Set `JAVA_HOME` to your JDK.
-CI builds and tests on Java 8, 11, 17, 21, and 25; published classes target Java 8.
-
-Lombok is a provided, explicitly configured annotation processor; it is not a
-runtime dependency. The lightweight standalone Snowball English stemmer replaces
-OpenNLP, avoiding its unused model-loading APIs and their vulnerabilities.
-JUnit and OpenCSV (including its BeanUtils dependency) are test-only.
-
-### Publishing
-
-Releases use the Sonatype Central Publisher Portal rather than the retired OSSRH
-staging service. Configure a `central` server in your local Maven `settings.xml`
-with a Portal user token; never put credentials in the repository. Snapshot
-deployments use the Central snapshot repository with the same server ID.
-Releases must also be signed with GPG (`-DperformRelease=true` activates signing).
-For a non-SNAPSHOT release version, `bash mvnw -DperformRelease=true deploy` signs,
-uploads, and automatically publishes the artifacts after Central validation.
-Supply GPG credentials through your local agent or the Maven GPG plugin's
-supported environment variables, not command-line passphrase arguments.
-
-### Prepared patch release: 2.0.16
-
-Version **2.0.16** is prepared locally; this does not mean it has been published
-to Maven Central. Version **2.0.15** remains the dependency example below until
-the new release is published.
-
-- Fixes `Range.compareTo` to compare numeric lower bounds rather than boxed
-  `Long` identities. Repeated date, date-time, or numeric range starts can
-  otherwise cause `Comparison method violates its general contract!` during
-  interval-index preparation.
-- Preserves lower-bound-only ordering, inclusive interval searches, duplicate
-  ranges, and existing behavior for uninitialized bounds.
-- Adds regression coverage for separately boxed equal bounds, comparator
-  ordering laws, extreme values, large repeated-start sorts, and interval
-  queries checked against an independent linear scan.
-
-Release preparation was validated on JDK 21 with Java 8 bytecode: all **461
-tests passed**, and the binary, source, and Javadoc JARs were generated. Using
-the fixed JAR with the Java-versus-Lucene benchmark fixtures, both previously
-failing schedule datasets (10,000 and 100,000 rows) indexed successfully and
-passed all **23 query correctness scenarios each**. This was a correctness
-check, not a new comparative latency benchmark.
-
-Run `bash mvnw -B -ntp verify` (or `.\mvnw.cmd -B -ntp verify` on Windows)
-before publishing. This builds and tests locally, producing the binary, source,
-and Javadoc JARs without signing, committing, tagging, pushing, or deploying.
-Publishing remains a separate, explicit step using the instructions above.
-
-## 3.2 Add dependency
+**Maven:**
 
 ```xml
 <dependency>
   <groupId>com.kapoorlabs</groupId>
   <artifactId>kiara</artifactId>
-  <version>2.0.15</version>
+  <version>2.0.16</version>
 </dependency>
 ```
 
-Notes:
-- Documentation examples also show versions like 2.0.6 and 2.0.9.
-- Prefer the latest stable available in Maven Central for your project.
+**Gradle:**
 
-## 3.3 Define a POJO schema
-
-```java
-public class Airport {
-  private String country;
-  private String state;
-  private String city;
-  private String airportCode;
-}
+```groovy
+implementation 'com.kapoorlabs:kiara:2.0.16'
 ```
 
-## 3.4 Create store + load records
+Check the [Maven Central badge](https://central.sonatype.com/artifact/com.kapoorlabs/kiara) above or the [GitHub releases](https://github.com/kapoorlabs/kiara/releases) page for the latest version.
 
-```java
-import com.kapoorlabs.kiara.domain.Store;
-import com.kapoorlabs.kiara.loader.StoreLoader;
+### 3.3 A complete, runnable example
 
-Store<Airport> airportStore = new Store<>(Airport.class);
-StoreLoader<Airport> storeLoader = new StoreLoader<>(airportStore);
-
-for (Airport record : records) {
-  storeLoader.loadTable(record);
-}
-
-storeLoader.prepareForSearch();
-```
-
-## 3.5 Run your first query
+This single file compiles and runs as-is — no Lombok, no external data files.
+Copy it, add the dependency, and run. Note the JavaBean shape: Kiara reads
+records through `get<Field>()` getters and rebuilds result POJOs through
+`set<Field>()` setters, so fields need both.
 
 ```java
 import com.kapoorlabs.kiara.domain.Condition;
+import com.kapoorlabs.kiara.domain.Operator;
+import com.kapoorlabs.kiara.domain.Store;
+import com.kapoorlabs.kiara.exception.LoadDataException;
+import com.kapoorlabs.kiara.loader.StoreLoader;
 import com.kapoorlabs.kiara.search.StoreSearch;
 
-StoreSearch storeSearch = new StoreSearch();
+import java.util.LinkedList;
+import java.util.List;
 
-List<Condition> conditions = new LinkedList<>();
-conditions.add(new Condition("country", Operator.EQUAL, "US"));
-conditions.add(new Condition("state", Operator.EQUAL, "FL"));
+public class QuickStart {
 
-List<Airport> result = storeSearch.query(airportStore, conditions);
+    // JavaBean POJO: getters for loading, setters for result reconstruction.
+    // (Lombok @Data generates exactly this, but is not required.)
+    public static class Airport {
+        private String country;
+        private String state;
+        private String city;
+        private String airportCode;
+
+        public String getCountry() { return country; }
+        public void setCountry(String country) { this.country = country; }
+        public String getState() { return state; }
+        public void setState(String state) { this.state = state; }
+        public String getCity() { return city; }
+        public void setCity(String city) { this.city = city; }
+        public String getAirportCode() { return airportCode; }
+        public void setAirportCode(String airportCode) { this.airportCode = airportCode; }
+    }
+
+    public static void main(String[] args) throws LoadDataException {
+        // 1. Create a store for your POJO type.
+        Store<Airport> airportStore = new Store<>(Airport.class);
+
+        // 2. Load records, then seal the store for searching.
+        StoreLoader<Airport> storeLoader = new StoreLoader<>(airportStore);
+        storeLoader.loadTable(row("US", "FL", "Miami", "MIA"));
+        storeLoader.loadTable(row("US", "NY", "New York", "JFK"));
+        storeLoader.loadTable(row("US", "CA", "San Francisco", "SFO"));
+        storeLoader.prepareForSearch();
+
+        // 3. Query by any combination of fields — no indexes to design.
+        StoreSearch storeSearch = new StoreSearch();
+        List<Condition> conditions = new LinkedList<>();
+        conditions.add(new Condition("country", Operator.EQUAL, "US"));
+        conditions.add(new Condition("state", Operator.EQUAL, "FL"));
+
+        List<Airport> result = storeSearch.query(airportStore, conditions);
+        result.forEach(a -> System.out.println(a.getAirportCode())); // MIA
+    }
+
+    private static Airport row(String country, String state, String city, String code) {
+        Airport a = new Airport();
+        a.setCountry(country);
+        a.setState(state);
+        a.setCity(city);
+        a.setAirportCode(code);
+        return a;
+    }
+}
 ```
 
-You now have a working in-memory searchable store.
+You now have a working in-memory searchable store. The sections below cover the
+rest — complex field types, projections, typo correction, and type-ahead.
 
 ---
 
@@ -185,10 +190,13 @@ You now have a working in-memory searchable store.
 
 ### Loader
 - `StoreLoader<T>` ingests records into the store.
-- Call `prepareForSearch()` once loading is complete.
+- Call `prepareForSearch()` once loading is complete. This builds the search
+  structures (tries and inverted indexes) and is the expensive step — do it
+  once, after all rows are loaded.
 
 ### Search
 - `StoreSearch` executes declarative conditions.
+- `KeywordSearch` executes keyword queries with typo correction (see sections 8 and 9).
 
 ### Data model style
 - Non-relational data-store collections (POJO-based)
@@ -200,34 +208,28 @@ You now have a working in-memory searchable store.
 
 Kiara supports simple and annotation-driven complex field representations.
 
-## 5.1 Simple data types
+### 5.1 Simple data types
 - Primitives: `byte`, `short`, `char`, `int`, `long`, `float`, `double`
 - Boxed: `Byte`, `Short`, `Character`, `Integer`, `Long`, `Float`, `Double`
 - `String`, `boolean`
 
-## 5.2 Complex types via annotations (string-backed)
+### 5.2 Complex types via annotations (string-backed)
 
-### Date/time
-- `@DateFormat`
-- `@DateTimeFormat`
+> **Note on dates:** all date/time handling is string-backed. There is no
+> `LocalDate`/`Instant` field support — store dates as `String` and annotate
+> them with the matching format.
 
-### Ranges
-- `@NumericRange`
-- `@DateRange`
-- `@DateTimeRange`
+| Category | Annotations |
+|---|---|
+| Date/time | `@DateFormat`, `@DateTimeFormat` |
+| Ranges | `@NumericRange`, `@DateRange`, `@DateTimeRange` |
+| Lists | `@CommaSeperatedStrings`, `@CommaSeperatedNumbers`, `@CommaSeperatedDates`, `@CommaSeperatedDateTimes`, `@CommaSeperatedDateRanges`, `@CommaSeperatedDateTimeRanges`, `@CommaSeperatedNumericRanges` |
+| Search-assist | `@Predictable` (type-ahead dictionary), `@OneEditAway` (typo correction), `@StemmedIndex` (keyword stemming), `@CaseInsensitive` (case-insensitive matching) |
+| Index control | `@IgnoreIndex` (exclude a field from indexing) |
 
-### Lists
-- `@CommaSeperatedStrings`
-- `@CommaSeperatedNumbers`
-- `@CommaSeperatedDates`
-- `@CommaSeperatedDateTimes`
-- `@CommaSeperatedDateRanges`
-- `@CommaSeperatedDateTimeRanges`
-- `@CommaSeperatedNumericRanges`
-
-### Search-assist annotations
-- `@Predictable` (include field in type-ahead dictionary)
-- `@CaseInsensitive` (shown in examples/imports; use based on your matching needs)
+> **Spelling warning:** the list annotations are really spelled `Seperated`
+> (not `Separated`) in the published API. `@CommaSeparatedStrings` will not
+> compile — copy the names from this table.
 
 Example:
 
@@ -240,6 +242,9 @@ private String seatRange;
 
 @CommaSeperatedStrings
 private String tags;
+
+@OneEditAway
+private String airportName;
 ```
 
 ---
@@ -259,7 +264,7 @@ If data changes at runtime, rebuild/reload the store from source-of-truth data.
 
 ## 7) Querying Data
 
-## 7.1 Condition shape
+### 7.1 Condition shape
 Each condition uses:
 - Field name
 - Operator
@@ -269,41 +274,42 @@ Each condition uses:
 new Condition("city", Operator.EQUAL, "NYC");
 ```
 
-## 7.2 Result styles
+### 7.2 Result styles
 
-### A) Full POJO result
+**A) Full POJO result**
+
 ```java
 List<Airport> result = storeSearch.query(airportStore, conditions);
 ```
 
-### B) Selected fields only
+**B) Selected fields only**
+
 ```java
 Set<String> filterSet = new HashSet<>();
-filterSet.add("airport_name");
-filterSet.add("city_name");
+filterSet.add("airportName");
+filterSet.add("city");
 
 List<Map<String, String>> result = storeSearch.query(airportStore, conditions, filterSet);
 ```
 
 Use selected fields when returning large result sets to reduce payload and parsing overhead.
 
-## 7.3 Common operators
-- `EQUAL`
-- `NOT_EQUAL`
-- `LESS_THAN`
-- `LESS_THAN_EQUAL`
-- `GREATER_THAN`
-- `GREATER_THAN_EQUAL`
-- `BETWEEN`
-- `CONTAINS_EITHER` (for list-like fields)
-- `CONTAINS_ALL` (for list-like fields)
+### 7.3 All operators
+
+`EQUAL`, `NOT_EQUAL`, `LESS_THAN`, `LESS_THAN_EQUAL`, `GREATER_THAN`,
+`GREATER_THAN_EQUAL`, `BETWEEN`, `CONTAINS_EITHER`, `CONTAINS_ALL`,
+`CONTAINS_EITHER_INCLUDING_NULL`, `NOT_CONTAINS`
+
+`CONTAINS_EITHER` / `CONTAINS_ALL` / `NOT_CONTAINS` target list-like
+(`@CommaSeperated*`) fields; `CONTAINS_EITHER_INCLUDING_NULL` also matches
+rows where the field is null.
 
 Examples:
 
 ```java
 conditions.add(new Condition("state", Operator.EQUAL, new String[]{"FL", "NY", "MA"}));
 conditions.add(new Condition("age", Operator.BETWEEN, 21, 30));
-conditions.add(new Condition("updatedDate", Operator.EQUAL, LocalDate.now().minusDays(1)));
+conditions.add(new Condition("bookingDate", Operator.EQUAL, "12/24/25")); // string-backed date, @DateFormat("MM/dd/yy")
 conditions.add(new Condition("authors", Operator.CONTAINS_EITHER, "Author A,Author B"));
 ```
 
@@ -316,7 +322,7 @@ Kiara supports text prediction by building a prediction trie from fields marked 
 Example model:
 
 ```java
-@Data
+@Data // Lombok — or write the getters yourself; Lombok is not required by Kiara
 public class Airport {
   @Predictable private String airportCode;
   @Predictable private String airportName;
@@ -324,17 +330,36 @@ public class Airport {
 }
 ```
 
-Prediction call pattern:
+Prediction call pattern — the trie lives on the store itself
+(`Store.getSpellCheckTrie()`):
 
 ```java
 List<String> predictions = SpellCheckUtil.getTextPredictions(
     searchString,
-    airportStore.getAirportStore().getSpellCheckTrie(),
+    airportStore.getSpellCheckTrie(),
     topNMatches
 );
 ```
 
 This is suitable for instant search bars and auto-complete UX.
+
+For *correcting* mistyped keywords rather than predicting completions, use
+`KeywordSearch` against a store whose `@OneEditAway` fields hold the keywords
+you want matched. Keyword search treats each field's **value as a whole
+keyword** — keep keyword-style values to a single token per field — splits the
+query on spaces, and matches each keyword against the field values, falling
+back to one-edit correction through the spell-check trie:
+
+```java
+KeywordSearch keywordSearch = new KeywordSearch(10);
+// "Miam" is corrected to "Miami", then matched against the config store below
+KeywordSearchResult<Config> result =
+    keywordSearch.getMinimumMatch("US Miam American", configStore);
+```
+
+For free-text search inside longer strings, use the structured conditions from
+[section 7](#7-querying-data) instead — keyword search is built for the
+config-rule pattern in the next section, where this example is worked through.
 
 ---
 
@@ -363,29 +388,29 @@ Double surcharge = result.getResult().get(0).getSurCharge();
 
 ## 10) Performance Characteristics
 
-From benchmark notes in the provided docs:
+From benchmark notes in the published paper and demo materials:
+
 - Response time is not primarily tied to total row count.
 - It scales more with:
-  - Number of conditions in query
+  - Number of conditions in the query
   - Number of returned records
 - Returned row count vs response time is shown as roughly linear in examples.
 
-Documented benchmark environment:
-- MacBook Pro
-- 2.8 GHz Quad-Core Intel Core i7
-- 16 GB RAM
-
-Treat these numbers as directional and benchmark in your own environment.
+Treat these as directional — benchmark in your own environment. The
+[TypeScript live demo](https://kapoor-labs.github.io/kiara-demo/) lets you
+feel the query behavior interactively, and the
+[kiara-ts benchmarks](https://github.com/kapoorlabs/kiara-ts#performance)
+publish measured numbers for the same engine design.
 
 ---
 
 ## 11) Memory Optimization Techniques
 
-## 11.1 Implicit compression (trie dedup)
+### 11.1 Implicit compression (trie dedup)
 - Shared prefixes are deduplicated naturally in trie structure.
 - Design tip: place high-cardinality/unique keys later in POJO field order to improve early-level dedup benefits.
 
-## 11.2 Explicit compression patterns
+### 11.2 Explicit compression patterns
 - Use list fields instead of repeating near-identical records.
 - Use ranges for contiguous values.
 - Use list-of-ranges for multiple intervals.
@@ -407,16 +432,25 @@ Design your partitioning around access patterns so each request touches as few n
 
 ## 13) Troubleshooting and Practical Notes
 
+### Threading and lifecycle
+- Requires Java 8 or later.
+- A store is single-threaded to **build** (`loadTable` + `prepareForSearch()`)
+  and read-optimized afterwards. Once `prepareForSearch()` has completed,
+  concurrent read-only searches against the prepared store are the intended
+  usage; rebuild the store off to the side and swap it in if the data changes.
+
 ### Data updates
 - Kiara is intended for static/read-mostly data.
 - Common update strategy is store rebuild/reload.
 
+### Exceptions you may see
+- `EmptyColumnException` — the POJO exposed no indexable columns to `Store`.
+- `LoadDataException` — a row failed to load (check field formats against the
+  declared annotations, e.g. date strings must match `@DateFormat`).
+
 ### Null handling and edge semantics
 - Validate behavior for nulls/range boundaries in your own tests.
-
-### Java compatibility and threading details
-- Docs confirm Java integration but do not clearly state minimum Java version and full concurrency guarantees.
-- Validate in your runtime profile (load tests + integration tests).
+- Use `CONTAINS_EITHER_INCLUDING_NULL` when null list fields should match.
 
 ### Persistence
 - Built-in durable storage is not the primary model; treat Kiara stores as in-memory acceleration/search layer.
@@ -425,22 +459,17 @@ Design your partitioning around access patterns so each request touches as few n
 
 ## 14) Useful References
 
-### Local documentation in this workspace
-- `extracted/Kiara -Deep Dive - Kapoor-Labs.txt`
-- `extracted/Kiara DB - Kapoor-Labs.txt`
-- `extracted/Kiara - Demo Project - Kapoor-Labs.txt`
-- `extracted/Performance - Kapoor-Labs.txt`
-- `extracted/Make a type ahead engine with Kiara in 5 minutes! - Kapoor-Labs.txt`
-- `extracted/Make a runtime hierarchical config engine with Kiara in 5 minutes! - Kapoor-Labs.txt`
-
-### Demo repository
-- https://github.com/kapoorlabs/kiara-demo
+- Javadoc (generated, in this repository): [doc/index.html](./doc/index.html)
+- Demo repository (Spring Boot): https://github.com/kapoorlabs/kiara-demo
+- TypeScript port: https://github.com/kapoorlabs/kiara-ts
+- Releases: https://github.com/kapoorlabs/kiara/releases
+- Paper: [Efficient Storage and Retrieval of In-Memory Static Data](https://doi.org/10.22059/jac.2020.76227)
 
 ---
 
 ## Suggested First Learning Path
 
-1. Run the Quick Start in this README.
+1. Run the [Quick Start](#3-quick-start-10-minutes) file above.
 2. Build one simple filter query (`EQUAL`, `BETWEEN`).
 3. Add one complex field type (date/range/list).
 4. Add `@Predictable` and test type-ahead.
