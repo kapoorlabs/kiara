@@ -3,6 +3,9 @@ package com.kapoorlabs.kiara.test.util;
 import static org.junit.Assert.assertEquals;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -695,6 +698,356 @@ public class LogicalUtilTest {
 		assertEquals("6", LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl).get(0).get(1).getStringValue());
 		assertEquals("5", LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl).get(0).get(2).getStringValue());
 		assertEquals("7", LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl).get(1).get(0).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_26_inverseBinarySearchCurrentNodes_emptyCurrentCollection() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> prevSubColl = new ArrayList<>();
+		prevSubColl.add(buildNode("1", 1, 10));
+		prevColl.add(prevSubColl);
+
+		assertEquals(new ArrayList<>(), LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl));
+
+	}
+
+	@Test
+	public void LogicalUtilTest_27_inverseBinarySearchCurrentNodes_strictContainmentBoundaries() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> prevSubColl = new ArrayList<>();
+		prevSubColl.add(buildNode("P", 1, 10));
+		prevColl.add(prevSubColl);
+
+		ArrayList<SdqlNode> currSubColl = new ArrayList<>();
+		currSubColl.add(buildNode("x", 0, 3));
+		currSubColl.add(buildNode("y", 4, 6));
+		currSubColl.add(buildNode("z", 7, 9));
+		currSubColl.add(buildNode("w", 10, 12));
+		currColl.add(currSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(1, result.size());
+		assertEquals(2, result.get(0).size());
+		assertEquals("y", result.get(0).get(0).getStringValue());
+		assertEquals("z", result.get(0).get(1).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_28_inverseBinarySearchCurrentNodes_duplicateNodeAcrossCurrentLists() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> prevSubColl = new ArrayList<>();
+		prevSubColl.add(buildNode("P", 0, 100));
+		prevColl.add(prevSubColl);
+
+		SdqlNode duplicateNode = buildNode("A", 10, 20);
+
+		ArrayList<SdqlNode> firstSubColl = new ArrayList<>();
+		firstSubColl.add(duplicateNode);
+		currColl.add(firstSubColl);
+
+		ArrayList<SdqlNode> secondSubColl = new ArrayList<>();
+		secondSubColl.add(duplicateNode);
+		secondSubColl.add(buildNode("B", 30, 40));
+		currColl.add(secondSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(1, result.size());
+		assertEquals(2, result.get(0).size());
+		assertEquals("A", result.get(0).get(0).getStringValue());
+		assertEquals("B", result.get(0).get(1).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_29_inverseBinarySearchCurrentNodes_mergesCurrentListsSortedByLowerBound() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> prevSubColl = new ArrayList<>();
+		prevSubColl.add(buildNode("P", 0, 100));
+		prevColl.add(prevSubColl);
+
+		ArrayList<SdqlNode> firstSubColl = new ArrayList<>();
+		firstSubColl.add(buildNode("C", 30, 40));
+		currColl.add(firstSubColl);
+
+		ArrayList<SdqlNode> secondSubColl = new ArrayList<>();
+		secondSubColl.add(buildNode("A", 10, 20));
+		currColl.add(secondSubColl);
+
+		ArrayList<SdqlNode> thirdSubColl = new ArrayList<>();
+		thirdSubColl.add(buildNode("B", 22, 28));
+		currColl.add(thirdSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(1, result.size());
+		assertEquals(3, result.get(0).size());
+		assertEquals("A", result.get(0).get(0).getStringValue());
+		assertEquals("B", result.get(0).get(1).getStringValue());
+		assertEquals("C", result.get(0).get(2).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_30_inverseBinarySearchCurrentNodes_oneResultListPerPrevList() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> firstPrevSubColl = new ArrayList<>();
+		firstPrevSubColl.add(buildNode("P1", 0, 10));
+		firstPrevSubColl.add(buildNode("P2", 20, 30));
+		prevColl.add(firstPrevSubColl);
+
+		ArrayList<SdqlNode> secondPrevSubColl = new ArrayList<>();
+		secondPrevSubColl.add(buildNode("P3", 40, 50));
+		prevColl.add(secondPrevSubColl);
+
+		ArrayList<SdqlNode> currSubColl = new ArrayList<>();
+		currSubColl.add(buildNode("A", 5, 8));
+		currSubColl.add(buildNode("B", 22, 25));
+		currSubColl.add(buildNode("C", 42, 45));
+		currColl.add(currSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(2, result.size());
+		assertEquals(2, result.get(0).size());
+		assertEquals("A", result.get(0).get(0).getStringValue());
+		assertEquals("B", result.get(0).get(1).getStringValue());
+		assertEquals(1, result.get(1).size());
+		assertEquals("C", result.get(1).get(0).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_31_inverseBinarySearchCurrentNodes_processesRepeatedPrevNodeOnce() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		SdqlNode repeatedNode = buildNode("P", 0, 10);
+
+		ArrayList<SdqlNode> firstPrevSubColl = new ArrayList<>();
+		firstPrevSubColl.add(repeatedNode);
+		prevColl.add(firstPrevSubColl);
+
+		ArrayList<SdqlNode> secondPrevSubColl = new ArrayList<>();
+		secondPrevSubColl.add(repeatedNode);
+		secondPrevSubColl.add(buildNode("Q", 20, 30));
+		prevColl.add(secondPrevSubColl);
+
+		ArrayList<SdqlNode> currSubColl = new ArrayList<>();
+		currSubColl.add(buildNode("A", 5, 8));
+		currSubColl.add(buildNode("B", 22, 25));
+		currColl.add(currSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(2, result.size());
+		assertEquals(1, result.get(0).size());
+		assertEquals("A", result.get(0).get(0).getStringValue());
+		assertEquals(1, result.get(1).size());
+		assertEquals("B", result.get(1).get(0).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_32_inverseBinarySearchCurrentNodes_skipsPrevNodesWithoutQualifyingNodes() {
+
+		ArrayList<ArrayList<SdqlNode>> prevColl = new ArrayList<>();
+		ArrayList<ArrayList<SdqlNode>> currColl = new ArrayList<>();
+
+		ArrayList<SdqlNode> prevSubColl = new ArrayList<>();
+		prevSubColl.add(buildNode("P", 0, 10));
+		prevSubColl.add(buildNode("Q", 20, 30));
+		prevColl.add(prevSubColl);
+
+		ArrayList<SdqlNode> currSubColl = new ArrayList<>();
+		currSubColl.add(buildNode("B", 22, 25));
+		currColl.add(currSubColl);
+
+		ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+		assertEquals(1, result.size());
+		assertEquals(1, result.get(0).size());
+		assertEquals("B", result.get(0).get(0).getStringValue());
+
+	}
+
+	@Test
+	public void LogicalUtilTest_33_inverseBinarySearchCurrentNodes_matchesReferenceOnRandomizedCollections() {
+
+		Random random = new Random(42);
+
+		for (int iteration = 0; iteration < 300; iteration++) {
+
+			ArrayList<ArrayList<SdqlNode>> currColl = buildRandomCurrentCollection(random);
+			ArrayList<ArrayList<SdqlNode>> prevColl = buildRandomPrevCollection(random, currColl);
+
+			ArrayList<ArrayList<SdqlNode>> reference = referenceInverseBinarySearch(prevColl, currColl);
+			ArrayList<ArrayList<SdqlNode>> result = LogicalUtil.inverseBinarySearchCurrentNodes(prevColl, currColl);
+
+			assertEquals("iteration " + iteration, reference, result);
+
+		}
+
+	}
+
+	private static SdqlNode buildNode(String value, int lowerBound, int upperBound) {
+		SdqlNode sdqlNode = new SdqlNode(value, null);
+		sdqlNode.setLowerBound(lowerBound);
+		sdqlNode.setUpperBound(upperBound);
+		return sdqlNode;
+	}
+
+	private static ArrayList<ArrayList<SdqlNode>> buildRandomCurrentCollection(Random random) {
+
+		int leafCount = 5 + random.nextInt(15);
+		ArrayList<SdqlNode> leaves = new ArrayList<>();
+		int cursor = 0;
+		for (int leafIndex = 0; leafIndex < leafCount; leafIndex++) {
+			int width = 1 + random.nextInt(10);
+			leaves.add(buildNode("L" + leafIndex, cursor, cursor + width));
+			cursor = cursor + width + 2;
+		}
+
+		int keyCount = 1 + random.nextInt(5);
+		ArrayList<ArrayList<SdqlNode>> currentColumnNodesCollection = new ArrayList<>();
+		for (int keyIndex = 0; keyIndex < keyCount; keyIndex++) {
+			currentColumnNodesCollection.add(new ArrayList<SdqlNode>());
+		}
+		for (SdqlNode leaf : leaves) {
+			currentColumnNodesCollection.get(random.nextInt(keyCount)).add(leaf);
+			if (random.nextInt(10) == 0) {
+				ArrayList<SdqlNode> duplicateList = currentColumnNodesCollection.get(random.nextInt(keyCount));
+				if (!duplicateList.contains(leaf)) {
+					duplicateList.add(leaf);
+				}
+			}
+		}
+		for (ArrayList<SdqlNode> currentColumnNodes : currentColumnNodesCollection) {
+			currentColumnNodes.sort((first, second) -> Integer.compare(first.getLowerBound(), second.getLowerBound()));
+		}
+
+		return currentColumnNodesCollection;
+
+	}
+
+	private static ArrayList<ArrayList<SdqlNode>> buildRandomPrevCollection(Random random,
+			ArrayList<ArrayList<SdqlNode>> currentColumnNodesCollection) {
+
+		ArrayList<SdqlNode> allCurrentNodes = new ArrayList<>();
+		for (ArrayList<SdqlNode> currentColumnNodes : currentColumnNodesCollection) {
+			for (SdqlNode currentColumnNode : currentColumnNodes) {
+				if (!allCurrentNodes.contains(currentColumnNode)) {
+					allCurrentNodes.add(currentColumnNode);
+				}
+			}
+		}
+		allCurrentNodes.sort((first, second) -> Integer.compare(first.getLowerBound(), second.getLowerBound()));
+
+		int chunkCount = 1 + random.nextInt(3);
+		int chunkSize = (allCurrentNodes.size() + chunkCount - 1) / chunkCount;
+		ArrayList<SdqlNode> prevNodes = new ArrayList<>();
+		for (int chunkIndex = 0; chunkIndex < chunkCount; chunkIndex++) {
+			int start = chunkIndex * chunkSize;
+			if (start >= allCurrentNodes.size()) {
+				break;
+			}
+			int end = Math.min(start + chunkSize, allCurrentNodes.size()) - 1;
+			prevNodes.add(buildNode("P" + chunkIndex, allCurrentNodes.get(start).getLowerBound() - 1,
+					allCurrentNodes.get(end).getUpperBound() + 1));
+		}
+
+		int prevListCount = 1 + random.nextInt(3);
+		ArrayList<ArrayList<SdqlNode>> prevColumnNodesCollection = new ArrayList<>();
+		for (int listIndex = 0; listIndex < prevListCount; listIndex++) {
+			prevColumnNodesCollection.add(new ArrayList<SdqlNode>());
+		}
+		for (SdqlNode prevNode : prevNodes) {
+			prevColumnNodesCollection.get(random.nextInt(prevListCount)).add(prevNode);
+			if (random.nextInt(8) == 0) {
+				ArrayList<SdqlNode> duplicatePrevList = prevColumnNodesCollection.get(random.nextInt(prevListCount));
+				if (!duplicatePrevList.contains(prevNode)) {
+					duplicatePrevList.add(prevNode);
+				}
+			}
+		}
+
+		return prevColumnNodesCollection;
+
+	}
+
+	/**
+	 * Straightforward reference for inverseBinarySearchCurrentNodes: per prev list,
+	 * per unseen prev node, collect all contained nodes by linear scan, then sort
+	 * by lower bound and remove repeated lower bounds. Relies on the generator's
+	 * invariant that key lists hold distinct, disjoint lower bounds, so repeated
+	 * lower bounds can only come from the same node indexed under several keys.
+	 */
+	private static ArrayList<ArrayList<SdqlNode>> referenceInverseBinarySearch(
+			ArrayList<ArrayList<SdqlNode>> prevColumnNodesCollection,
+			ArrayList<ArrayList<SdqlNode>> currentColumnNodesCollection) {
+
+		ArrayList<ArrayList<SdqlNode>> expectedCollection = new ArrayList<>();
+		Set<SdqlNode> processedNodes = new HashSet<>();
+
+		for (ArrayList<SdqlNode> prevColumnNodes : prevColumnNodesCollection) {
+
+			ArrayList<SdqlNode> expectedNodes = new ArrayList<>();
+
+			for (SdqlNode prevNode : prevColumnNodes) {
+
+				if (processedNodes.contains(prevNode)) {
+					continue;
+				}
+				processedNodes.add(prevNode);
+
+				ArrayList<SdqlNode> qualifyingNodes = new ArrayList<>();
+				for (ArrayList<SdqlNode> currentColumnNodes : currentColumnNodesCollection) {
+					for (SdqlNode candidate : currentColumnNodes) {
+						if (prevNode.getLowerBound() < candidate.getLowerBound()
+								&& prevNode.getUpperBound() > candidate.getUpperBound()) {
+							qualifyingNodes.add(candidate);
+						}
+					}
+				}
+
+				if (!qualifyingNodes.isEmpty()) {
+					qualifyingNodes.sort((first, second) -> Integer.compare(first.getLowerBound(), second.getLowerBound()));
+					ArrayList<SdqlNode> deduplicatedNodes = new ArrayList<>();
+					for (SdqlNode qualifyingNode : qualifyingNodes) {
+						if (deduplicatedNodes.isEmpty() || deduplicatedNodes.get(deduplicatedNodes.size() - 1)
+								.getLowerBound() != qualifyingNode.getLowerBound()) {
+							deduplicatedNodes.add(qualifyingNode);
+						}
+					}
+					expectedNodes.addAll(deduplicatedNodes);
+				}
+			}
+
+			if (!expectedNodes.isEmpty()) {
+				expectedCollection.add(expectedNodes);
+			}
+		}
+
+		return expectedCollection;
 
 	}
 
