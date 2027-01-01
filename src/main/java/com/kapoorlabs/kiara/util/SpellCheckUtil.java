@@ -21,11 +21,14 @@ public class SpellCheckUtil {
 	}
 
 	/**
-	 * Removes Stop words from a input string sentence.
-	 * 
-	 * @param inpStr A String input
-	 * @return String with no stop words
-	 */
+ * Replaces specified punctuation characters with spaces and removes
+ * round, square and curly brackets. Ordinary words, including stop
+ * words, are preserved. Consecutive and trailing spaces are retained.
+ *
+ * @param inpStr the input string
+ * @return the string with specified punctuation replaced by spaces
+ *         and brackets removed
+ */
 	public static String removeStopWords(String inpStr) {
 		return inpStr.replaceAll("[,.:;?+=\\-*&^%$#@!~'`\"|\\\\/]", " ").replaceAll("[\\[\\]{}()]", "");
 	}
