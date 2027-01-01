@@ -141,25 +141,25 @@ public class SpellCheckUtilTest {
     }
     @Test
     public void SpellCheckUtilTest_17() {
-      assertEquals("Hello World", SpellCheckUtil.removeStopWords("Hello!World"));
+        assertEquals("Hello World", SpellCheckUtil.removeStopWords("Hello!World"));
 }
     @Test
-public void SpellCheckUtilTest_18() {
-    assertEquals("IloveJava", SpellCheckUtil.removeStopWords("I(love)Java"));
+    public void SpellCheckUtilTest_18() {
+        assertEquals("IloveJava", SpellCheckUtil.removeStopWords("I(love)Java"));
+} 
+
+    @Test
+    public void SpellCheckUtilTest_19() {
+        assertEquals("The cat is sleeping", SpellCheckUtil.removeStopWords("The cat is sleeping"));
 }
 
-@Test
-public void SpellCheckUtilTest_19() {
-    assertEquals("The cat is sleeping", SpellCheckUtil.removeStopWords("The cat is sleeping"));
+    @Test
+    public void SpellCheckUtilTest_20() {
+        assertEquals("The  cat ", SpellCheckUtil.removeStopWords("The, cat!"));
 }
 
-@Test
-public void SpellCheckUtilTest_20() {
-    assertEquals("The  cat ", SpellCheckUtil.removeStopWords("The, cat!"));
-}
-
-@Test
-public void SpellCheckUtilTest_21() {
-    assertEquals("", SpellCheckUtil.removeStopWords(""));
+    @Test
+    public void SpellCheckUtilTest_21() {
+        assertEquals("", SpellCheckUtil.removeStopWords(""));
 }
 }
