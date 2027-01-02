@@ -1,6 +1,11 @@
 package com.kapoorlabs.kiara.test.util;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Arrays;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -138,5 +143,95 @@ public class SpellCheckUtilTest {
         spellCheckTrie.insert("philips");
         assertEquals("philips", SpellCheckUtil.getOneEditKeyword("philipr", spellCheckTrie));
 
+    }
+
+    private static SpellCheckTrie dictionary(String... keywords) {
+        SpellCheckTrie spellCheckTrie = new SpellCheckTrie();
+        for (String keyword : keywords) {
+            spellCheckTrie.insert(keyword);
+        }
+        return spellCheckTrie;
+    }
+
+    private static SpellCheckTrie shoppingDictionary() {
+        return dictionary("car", "cart", "care", "cat", "dog", "do");
+    }
+
+    @Test
+    public void getTextPredictions_nullPrefix_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions(null, shoppingDictionary(), 10).size());
+    }
+
+    @Test
+    public void getTextPredictions_emptyOrBlankPrefix_returnsNoPredictions() {
+        SpellCheckTrie spellCheckTrie = shoppingDictionary();
+
+        assertEquals(0, SpellCheckUtil.getTextPredictions("", spellCheckTrie, 10).size());
+        assertEquals(0, SpellCheckUtil.getTextPredictions("   ", spellCheckTrie, 10).size());
+    }
+
+    @Test
+    public void getTextPredictions_prefixThatIsNotInTheTrie_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions("zebra", shoppingDictionary(), 10).size());
+    }
+
+    @Test
+    public void getTextPredictions_emptyTrie_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions("car", new SpellCheckTrie(), 10).size());
+    }
+
+    @Test
+    public void getTextPredictions_returnsEveryKeywordThatStartsWithThePrefix() {
+        List<String> predictions = SpellCheckUtil.getTextPredictions("ca", shoppingDictionary(), 10);
+
+        assertEquals(4, predictions.size());
+        assertTrue(predictions.containsAll(Arrays.asList("car", "cart", "care", "cat")));
+    }
+
+    @Test
+    public void getTextPredictions_keywordThatIsAlsoAPrefix_returnsItselfAndItsCompletions() {
+        List<String> predictions = SpellCheckUtil.getTextPredictions("car", shoppingDictionary(), 10);
+
+        assertEquals(3, predictions.size());
+        assertTrue(predictions.containsAll(Arrays.asList("car", "cart", "care")));
+        assertFalse(predictions.contains("cat"));
+    }
+
+    @Test
+    public void getTextPredictions_keywordWithoutCompletions_returnsOnlyItself() {
+        assertEquals(Arrays.asList("dog"), SpellCheckUtil.getTextPredictions("dog", shoppingDictionary(), 10));
+    }
+
+    @Test
+    public void getTextPredictions_stopsAtTheResultLimit() {
+        List<String> predictions = SpellCheckUtil.getTextPredictions("ca", shoppingDictionary(), 2);
+
+        assertEquals(2, predictions.size());
+        for (String prediction : predictions) {
+            assertTrue(prediction, prediction.startsWith("ca"));
+        }
+    }
+
+    @Test
+    public void getTextPredictions_limitOfZero_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions("ca", shoppingDictionary(), 0).size());
+    }
+
+    @Test
+    public void getTextPredictions_negativeLimit_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions("ca", shoppingDictionary(), -1).size());
+    }
+
+    @Test
+    public void getTextPredictions_limitLargerThanTheMatches_returnsEveryMatch() {
+        List<String> predictions = SpellCheckUtil.getTextPredictions("do", shoppingDictionary(), 100);
+
+        assertEquals(2, predictions.size());
+        assertTrue(predictions.containsAll(Arrays.asList("do", "dog")));
+    }
+
+    @Test
+    public void getTextPredictions_prefixInDifferentCase_returnsNoPredictions() {
+        assertEquals(0, SpellCheckUtil.getTextPredictions("Ca", shoppingDictionary(), 10).size());
     }
 }
